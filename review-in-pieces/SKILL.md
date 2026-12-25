@@ -2,7 +2,7 @@
 name: review-in-pieces
 description: >
   Break a large uncommitted change into ordered pieces and help the user review it one piece at a
-  time: plan the pieces, stage one, have a fresh agent review its design, explain what it does and what to look at, answer questions and
+  time: plan the pieces, have fresh agents review the whole change and fix what the user picks, then stage one piece, explain what it does and what to look at, answer questions and
   make the changes asked for, and on the user's word commit it and stage the next. Use when the
   user says "review in pieces", "break this up for review", "stage them one block at a time",
   "enumerate the pieces I should look at", or "commit this. next piece".
@@ -33,7 +33,51 @@ Show the user the pieces as a table: number, title, file count, and in one line 
 in it. Commits already on the branch are under all of this; say so, since each piece's diff shows
 only what changed since them.
 
-## 2. Stage a piece
+## 2. Review the whole change, before staging anything
+
+The user reads code that has been reviewed, and a fix never lands in a piece already committed.
+Right after showing the plan, save each piece's diff (stage it, `git diff --cached >
+<scratchpad>/piece-<n>.diff`, and unstage with `git reset -q` after the last one) and start the
+reviewers together, each a fresh agent (never a fork, which shares your view of the code):
+
+- One per piece. Give it the diff's path, the repo path, the path of the `ponytail-review` skill's
+  `SKILL.md` (the project's, else the user's) and the brief below, and nothing about why the code
+  is as it is.
+- One across the pieces, when there is more than one. Give it the same, with every diff, and ask
+  only for what goes wrong between them: a contract one side changed and the other did not, a
+  caller left behind, the same thing built twice, a dependency pointing the wrong way.
+
+The pieces already staged by the user's own hand are not yours to unstage: if something is staged
+before you start, say so and ask.
+
+> Review this diff. Read the `ponytail-review` SKILL.md you were given and follow it: what to
+> read, what to look for (bugs, risk, scale, missing tests, speed, lean), the concrete case every
+> finding needs, and its output format. The diff is what you review. Read the project's CLAUDE.md
+> too, and hold the change to its rules.
+>
+> Also judge the design, and report it as findings in the same groups:
+>
+> - Responsibilities: each module, function and type does one job; no mixed layers (business
+>   rules in a route or a component, I/O tangled with logic).
+> - Encapsulation: internals stay private; no caller reaches into another module's data or has to
+>   know the order to call things in.
+> - APIs: small, clear names and types; hard to misuse; no flag arguments or leaked
+>   implementation; errors are part of the contract.
+> - Coupling: dependencies point one way; no cycles; a change stays local.
+> - Types: invalid states cannot be represented; no `any` or casts hiding a problem.
+> - Tests: they check behaviour through the public API.
+>
+> A design finding also needs a concrete case: the change or caller that goes wrong because of it.
+>
+> The rest of the change is not in this diff, so do not report a caller or test as missing without
+> looking for it in the working tree. Change no files.
+
+When they report, check each finding against the code, drop the wrong ones and the repeats, and
+show the rest in one list, in `ponytail-review`'s groups, numbered across all of them, each naming
+its piece. Say how many you dropped. Fix what the user picks, then update the plan if files were
+added, renamed or deleted, and typecheck what you touched. Only then stage the first piece.
+
+## 3. Stage a piece
 
 `python3 <this skill's dir>/pieces.py stage <plan.json> <n>` stages exactly that piece's files,
 deletions included, and prints `git diff --cached --stat`. Then describe the piece:
@@ -42,36 +86,6 @@ deletions included, and prints `git diff --cached --stat`. Then describe the pie
   in plain words. Name the tests that cover it.
 - Where re-indentation inflates a diff, say so and suggest `git diff --cached -w`.
 - End by telling them to read it with `git diff --cached`.
-
-## 3. Review the piece with its own agent
-
-Every staged piece gets a design review by one fresh agent (never a fork, which shares your view
-of the code), started in the same turn as the description. Save the diff first, so the agent still
-reads this piece if the index moves: `git diff --cached > <scratchpad>/piece-<n>.diff`. Give it
-that path, the repo path and the brief below, and nothing about why the code is as it is.
-
-> Review this diff as a demanding senior engineer. Read the project's CLAUDE.md, and the code
-> around each change and its callers, not only the diff. Judge it on software engineering quality:
->
-> - Responsibilities: each module, function and type does one job; no mixed layers (business
->   rules in a route or a component, I/O tangled with logic).
-> - Encapsulation: internals stay private; no caller reaches into another module's data or has to
->   know the order to call things in.
-> - APIs: small, clear names and types; hard to misuse; no flag arguments or leaked
->   implementation; errors are part of the contract.
-> - Coupling and dependencies: they point one way; no cycles; a change stays local.
-> - Duplication and reuse: nothing rebuilds what the codebase already has; one source of truth.
-> - Types: invalid states cannot be represented; no `any` or casts hiding a problem.
-> - Simplicity and readability: no speculative abstraction; the reader can follow it.
-> - Tests: they check behaviour through the public API.
->
-> Later pieces are not in this diff, so do not report a caller or test as missing without looking
-> for it in the working tree. Change no files. Report findings ranked by importance, each with
-> file:line, what is wrong, why it matters, and the fix. Say "no findings" rather than pad.
-
-When it reports, check each finding against the code, drop the wrong ones, and show the rest under
-the piece, saying how many you dropped. Fix nothing until the user says to. If they ask to commit
-before the report is in, say the review is still running and wait for their word.
 
 ## 4. When the user answers
 
@@ -85,7 +99,8 @@ before the report is in, say the review is still running and wait for their word
   piece's files, leave later pieces' files unstaged for their turn, and update the plan file
   (a file renamed or deleted keeps its piece). Grep for every reference to what you renamed or
   removed, docs included, and update them in their pieces. Typecheck what you touched, then
-  show the re-staged piece, and review it again (step 3) if the change altered its design.
+  show the re-staged piece. If the change altered its logic or design, have one fresh agent
+  review the new diff with the same brief.
 - **Unrelated message**: leave the staged piece as it is, and come back to it when they do.
 
 ## Rules
