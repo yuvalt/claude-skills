@@ -16,12 +16,6 @@ last piece, so the commits in between may not build on their own.
 
 - git
 - Python 3.9 or later
-- The `ponytail-review` skill from [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail),
-  which the review agents follow:
-
-  ```sh
-  npx skills add DietrichGebert/ponytail --skill ponytail-review
-  ```
 
 ### Install
 

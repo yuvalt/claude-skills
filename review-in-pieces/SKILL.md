@@ -56,9 +56,8 @@ Right after showing the plan, save each piece's diff (stage it, `git diff --cach
 <scratchpad>/piece-<n>.diff`, and unstage with `git reset -q` after the last one) and start the
 reviewers together, each a fresh agent (never a fork, which shares your view of the code):
 
-- One per piece. Give it the diff's path, the repo path, the path of the `ponytail-review` skill's
-  `SKILL.md` (the project's, else the user's) and the brief below, and nothing about why the code
-  is as it is.
+- One per piece. Give it the diff's path, the repo path and the brief below, and nothing about why
+  the code is as it is.
 - One across the pieces, when there is more than one. Give it the same, with every diff, and ask
   only for what goes wrong between them: a contract one side changed and the other did not, a
   caller left behind, the same thing built twice, a dependency pointing the wrong way.
@@ -66,12 +65,25 @@ reviewers together, each a fresh agent (never a fork, which shares your view of 
 The pieces already staged by the user's own hand are not yours to unstage: if something is staged
 before you start, say so and ask.
 
-> Review this diff. Read the `ponytail-review` SKILL.md you were given and follow it: what to
-> read, what to look for (bugs, risk, scale, missing tests, speed, lean), the concrete case every
-> finding needs, and its output format. The diff is what you review. Read the project's CLAUDE.md
-> too, and hold the change to its rules.
+> Review this diff as the senior developer who will be paged when it breaks. Read the project's
+> CLAUDE.md, and hold the change to its rules. Then read the code the diff touches: callers of
+> every changed function, what it calls, and its tests. A change can break code it does not touch.
+> Judge load against what the repo says it serves, and say what you assumed.
 >
-> Also judge the design, and report it as findings in the same groups:
+> Look for, most important first:
+>
+> - Bugs: wrong results, crashes, edge cases (empty, zero, last item, rounding, time zones),
+>   broken callers, a fix in one caller while the shared function stays broken.
+> - Risk: security holes, unchecked input from users, swallowed errors, data loss, writes in the
+>   wrong order or without a transaction.
+> - Scale: check-then-write races, work repeated by every process, memory that only grows, a query
+>   per item, quadratic work on big input.
+> - Missing tests: risky new logic with no test that fails when it breaks.
+> - Speed: real slowdowns.
+> - Lean: dead or speculative code, something the repo, standard library or platform already does,
+>   an abstraction with one implementation, near-copies that must change together.
+>
+> Also judge the design:
 >
 > - Responsibilities: each module, function and type does one job; no mixed layers (business
 >   rules in a route or a component, I/O tangled with logic).
@@ -83,13 +95,19 @@ before you start, say so and ask.
 > - Types: invalid states cannot be represented; no `any` or casts hiding a problem.
 > - Tests: they check behaviour through the public API.
 >
-> A design finding also needs a concrete case: the change or caller that goes wrong because of it.
+> Every finding needs a concrete case: this input, change or caller leads to this wrong result. No
+> case, no finding. Reread the lines to confirm it. No matters of style, no "consider".
+>
+> Report in plain English, in three groups, skipping empty ones: **Must fix** (bugs, security, data
+> loss, breaks under load), **Should fix** (untested risk, real slowness, duplication, code that
+> should not exist) and **Nice to have**. Number the findings across the groups. For each give the
+> file and lines, the problem with its case, and the smallest fix.
 >
 > The rest of the change is not in this diff, so do not report a caller or test as missing without
 > looking for it in the working tree. Change no files.
 
 When they report, check each finding against the code, drop the wrong ones and the repeats, and
-show the rest in one list, in `ponytail-review`'s groups, numbered across all of them, each naming
+show the rest in one list, in the brief's three groups, numbered across all of them, each naming
 its piece. Say how many you dropped. Fix what the user picks, then update the plan if files were
 added, renamed or deleted. Only then stage the first piece.
 
