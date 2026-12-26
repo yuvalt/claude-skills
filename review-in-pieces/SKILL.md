@@ -14,6 +14,17 @@ A change too big to read in one diff is read as a series of staged pieces. The u
 with `git diff --cached`, and says "commit this. next piece", asks a question, or asks for a change.
 You never commit until they say so, and you never push.
 
+**The order, for every piece, with no exceptions: review → fix → test → stage → describe → the user
+reads → commit.** The user reads last, and reads once. Before you stage a piece, check that all of
+these are true; if one is not, do it first and do not show the piece:
+
+1. Its review has reported. Not started, not running: reported.
+2. Every real finding is fixed, or the user has decided it.
+3. The typecheck and the tests of what it touches have passed since the last edit to it.
+
+Never start a review of a piece the user has been shown. If you find you staged one too early, say
+so, and leave the choice to them: commit it as it is, or wait.
+
 ## 1. Plan the pieces
 
 - List every changed file, tracked and untracked: `git status --porcelain --untracked-files=all`.
@@ -91,7 +102,8 @@ deletions included, and prints `git diff --cached --stat`. Then describe the pie
 
 - **"Commit this. next piece"**: commit what is staged, alone, with a conventional message that
   says what the piece does (and the attribution lines your instructions give), then stage and
-  describe the next piece in the same turn. After the first commit, say once that the
+  describe the next piece in the same turn. A next piece not yet reviewed is reviewed, fixed and
+  tested first: say that is what you are doing, and stage it when it is done. After the first commit, say once that the
   intermediate commits may not build alone and the branch builds once every piece is in.
 - **A question**: answer it from the code. Read before you answer; do not defend the change.
 - **A change**: say what you would do, and which pieces it touches. Once they say to, make it in
@@ -100,11 +112,15 @@ deletions included, and prints `git diff --cached --stat`. Then describe the pie
   (a file renamed or deleted keeps its piece). Grep for every reference to what you renamed or
   removed, docs included, and update them in their pieces. Typecheck what you touched, then
   show the re-staged piece. If the change altered its logic or design, have one fresh agent
-  review the new diff with the same brief.
+  review the new diff with the same brief, and wait for it, before you show the piece again.
 - **Unrelated message**: leave the staged piece as it is, and come back to it when they do.
 
 ## Rules
 
+- Read this file from disk when you resume a review in a new or summarized session: a copy kept in
+  the conversation may be older.
+- When the pieces were not all reviewed up front (section 2), review the next piece while the user
+  reads the current one, so they never wait for it and never read ahead of it.
 - Commit only the staged piece, only when the user says so; never `git add -A`, never push.
 - Never stage a file that is in no piece, and never let a piece's commit carry another's file.
 - When the last piece is committed, check `git status` shows only the files you left out.
