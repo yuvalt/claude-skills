@@ -14,13 +14,18 @@ A change too big to read in one diff is read as a series of staged pieces. The u
 with `git diff --cached`, and says "commit this. next piece", asks a question, or asks for a change.
 You never commit until they say so, and you never push.
 
-**The order, for every piece, with no exceptions: review → fix → test → stage → describe → the user
-reads → commit.** The user reads last, and reads once. Before you stage a piece, check that all of
+**The order, for every piece, with no exceptions: review → fix → stage → describe → the user reads
+→ commit.** The user reads last, and reads once. Before you stage a piece, check that all of
 these are true; if one is not, do it first and do not show the piece:
 
 1. Its review has reported. Not started, not running: reported.
 2. Every real finding is fixed, or the user has decided it.
-3. The typecheck and the tests of what it touches have passed since the last edit to it.
+3. You have reread each fix, and grepped for every caller of what it changed.
+
+**No tests and no gates between pieces.** After a fix, small or not, run no test (not one file), no
+typecheck, no lint and no build. Write the test for the fix, say in the description that it has not
+been run, and go on. The whole suite runs once, after the last piece (section 5). The only exception
+is the user asking for a run.
 
 Never start a review of a piece the user has been shown. If you find you staged one too early, say
 so, and leave the choice to them: commit it as it is, or wait.
@@ -86,7 +91,7 @@ before you start, say so and ask.
 When they report, check each finding against the code, drop the wrong ones and the repeats, and
 show the rest in one list, in `ponytail-review`'s groups, numbered across all of them, each naming
 its piece. Say how many you dropped. Fix what the user picks, then update the plan if files were
-added, renamed or deleted, and typecheck what you touched. Only then stage the first piece.
+added, renamed or deleted. Only then stage the first piece.
 
 ## 3. Stage a piece
 
@@ -94,7 +99,7 @@ added, renamed or deleted, and typecheck what you touched. Only then stage the f
 deletions included, and prints `git diff --cached --stat`. Then describe the piece:
 
 - Group the files under short headings by what they do, and for each say what changed and why,
-  in plain words. Name the tests that cover it.
+  in plain words. Name the tests that cover it, and say which have not been run since the last edit.
 - Where re-indentation inflates a diff, say so and suggest `git diff --cached -w`.
 - End by telling them to read it with `git diff --cached`.
 
@@ -102,18 +107,25 @@ deletions included, and prints `git diff --cached --stat`. Then describe the pie
 
 - **"Commit this. next piece"**: commit what is staged, alone, with a conventional message that
   says what the piece does (and the attribution lines your instructions give), then stage and
-  describe the next piece in the same turn. A next piece not yet reviewed is reviewed, fixed and
-  tested first: say that is what you are doing, and stage it when it is done. After the first commit, say once that the
-  intermediate commits may not build alone and the branch builds once every piece is in.
+  describe the next piece in the same turn. A next piece not yet reviewed is reviewed and
+  fixed first: say that is what you are doing, and stage it when it is done. After the first commit,
+  say once that the intermediate commits may not build or pass alone: the whole branch is checked
+  once every piece is in.
 - **A question**: answer it from the code. Read before you answer; do not defend the change.
 - **A change**: say what you would do, and which pieces it touches. Once they say to, make it in
   the working tree, then put each changed file back in its own piece: re-stage the current
   piece's files, leave later pieces' files unstaged for their turn, and update the plan file
   (a file renamed or deleted keeps its piece). Grep for every reference to what you renamed or
-  removed, docs included, and update them in their pieces. Typecheck what you touched, then
-  show the re-staged piece. If the change altered its logic or design, have one fresh agent
+  removed, docs included, and update them in their pieces. Then show the re-staged piece, with
+  nothing run. If the change altered its logic or design, have one fresh agent
   review the new diff with the same brief, and wait for it, before you show the piece again.
 - **Unrelated message**: leave the staged piece as it is, and come back to it when they do.
+
+## 5. After the last piece
+
+Once every piece is committed, run the project's whole suite and its gates, once. Follow the
+project's own order if it has one, and ask first if it or the user wants to be asked before long
+runs. Fix what fails, show the fixes as one last staged piece, and commit it when the user says so.
 
 ## Rules
 

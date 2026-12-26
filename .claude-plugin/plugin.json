@@ -1,0 +1,11 @@
+{
+  "name": "review-in-pieces",
+  "version": "1.0.0",
+  "description": "Review a large uncommitted change one staged piece at a time, after fresh agents have reviewed all of it.",
+  "author": { "name": "Yuval Tal" },
+  "homepage": "https://github.com/yuvalt/claude-skills",
+  "repository": "https://github.com/yuvalt/claude-skills",
+  "license": "MIT",
+  "keywords": ["code-review", "git"],
+  "skills": ["./review-in-pieces/"]
+}
