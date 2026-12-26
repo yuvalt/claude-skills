@@ -2,7 +2,8 @@
 
 ## review-in-pieces
 
-A skill for reading a change that is too big for one diff.
+Reviewing a large commit is painful: too many files in one diff, and no obvious place to start.
+This skill makes it less painful by splitting the change into pieces you can read one at a time.
 
 Claude splits your uncommitted work into ordered pieces, foundations first. Fresh agents review
 the whole change, and you pick which findings to fix. Then Claude stages one piece and explains it.
