@@ -6,9 +6,10 @@ Reviewing a large commit is painful: too many files in one diff, and no obvious 
 This skill makes it less painful by splitting the change into pieces you can read one at a time.
 
 Claude splits your uncommitted work into ordered pieces, foundations first. A fresh agent reviews
-one piece, you pick which findings to fix, and Claude stages it and explains it. You read it with
+one piece, Claude fixes what it finds, asking you only when the decision is yours, and then stages
+the piece and explains it. You read it with
 `git diff --cached`, ask questions or ask for changes, and say "commit this. next piece". The next
-piece is reviewed while you read, so a change you make doesn't leave later reviews stale. After the
+piece is reviewed and fixed while you read, so a change you make doesn't leave later reviews stale. After the
 last piece, one more review looks for what goes wrong between them.
 
 Claude commits only when you say so, and never pushes. Tests and other checks run once, after the

@@ -19,7 +19,7 @@ You never commit until they say so, and you never push.
 these are true; if one is not, do it first and do not show the piece:
 
 1. Its review has reported. Not started, not running: reported.
-2. Every real finding is fixed, or the user has decided it.
+2. Every real finding is fixed; one that needs the user's decision, they have decided.
 3. You have reread each fix, and grepped for every caller of what it changed.
 
 **No tests and no gates between pieces.** After a fix, small or not, run no test (not one file), no
@@ -55,8 +55,13 @@ Never review all the pieces up front: a change made while reading one piece can 
 reviews stale, and they have to be done again. Stay exactly one piece ahead of the user:
 
 - After showing the plan, review piece 1, fix, stage and describe it.
-- As you hand piece 1 over, start the review of piece 2. When they start on piece 2, start the
-  review of piece 3, and so on. So they never wait for a review and never read ahead of one.
+- As you hand piece 1 over, prepare piece 2: review it and fix what the review finds, all while the
+  user reads piece 1. When they start on piece 2, prepare piece 3, and so on. A piece is ready to
+  stage the moment they ask for it.
+
+Preparing never touches the index, which holds what the user is reading: fixes stay unstaged in the
+working tree. A fix that changes a file of the piece they are reading is told to them at once, and
+goes in that piece or the next, as fits.
 
 For each review, save the piece's diff (stage it, `git diff --cached >
 <scratchpad>/piece-<n>.diff`, `git reset -q`; while the user is reading a staged piece, use
@@ -114,11 +119,12 @@ before you start, say so and ask.
 > The rest of the change is not in this diff, so do not report a caller or test as missing without
 > looking for it in the working tree. Change no files.
 
-When it reports, check each finding against the code, drop the wrong ones and the repeats, and
-show the rest in one list, in the brief's three groups. Say how many you dropped. Fix what the
-user picks, then update the plan if files were added, renamed or deleted. Only then stage the
-piece. A finding that lands in a piece already committed is fixed in the piece in hand, or as its
-own commit, whichever the user says.
+When it reports, check each finding against the code and drop the wrong ones and the repeats.
+Then fix the rest, without asking. Ask only when the decision is the user's: the fix changes what
+the product does, picks between designs that each have a cost, goes beyond the change under review,
+adds a dependency, or goes against something they told you. Ask while fixing the others, never
+instead of it. Update the plan if files were added, renamed or deleted. A finding in a later piece
+is fixed now and staged with that piece; one in a piece already committed goes in the piece in hand.
 
 ## 3. Stage a piece
 
@@ -128,15 +134,15 @@ deletions included, and prints `git diff --cached --stat`. Then describe the pie
 - Group the files under short headings by what they do, and for each say what changed and why,
   in plain words. Name the tests that cover it, and say which have not been run since the last edit.
 - Where re-indentation inflates a diff, say so and suggest `git diff --cached -w`.
+- Say what its review found and how you fixed each, in a short list, and what you dropped.
 - End by telling them to read it with `git diff --cached`.
 
 ## 4. When the user answers
 
 - **"Commit this. next piece"**: commit what is staged, alone, with a conventional message that
   says what the piece does (and the attribution lines your instructions give), then stage and
-  describe the next piece in the same turn, and start the review of the one after it. If the next
-  piece's review has not reported, or has findings to decide, say so and stage it when that is
-  done. After the first commit,
+  describe the next piece in the same turn, then prepare the one after it. If the next piece is
+  not ready yet, say what is left and stage it when it is done. After the first commit,
   say once that the intermediate commits may not build or pass alone: the whole branch is checked
   once every piece is in.
 - **A question**: answer it from the code. Read before you answer; do not defend the change.
@@ -159,7 +165,7 @@ runs. Fix what fails, show the fixes as one last staged piece, and commit it whe
 
 - Read this file from disk when you resume a review in a new or summarized session: a copy kept in
   the conversation may be older.
-- Review one piece ahead, never more (section 2).
+- Prepare one piece ahead, never more (section 2).
 - Commit only the staged piece, only when the user says so; never `git add -A`, never push.
 - Never stage a file that is in no piece, and never let a piece's commit carry another's file.
 - When the last piece is committed, check `git status` shows only the files you left out.
