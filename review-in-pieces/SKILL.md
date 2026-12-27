@@ -2,7 +2,7 @@
 name: review-in-pieces
 description: >
   Break a large uncommitted change into ordered pieces and help the user review it one piece at a
-  time: plan the pieces, have fresh agents review the whole change and fix what the user picks, then stage one piece, explain what it does and what to look at, answer questions and
+  time: plan the pieces, have a fresh agent review each piece one ahead of the user and fix what they pick, then stage one piece, explain what it does and what to look at, answer questions and
   make the changes asked for, and on the user's word commit it and stage the next. Use when the
   user says "review in pieces", "break this up for review", "stage them one block at a time",
   "enumerate the pieces I should look at", or "commit this. next piece".
@@ -49,18 +49,26 @@ Show the user the pieces as a table: number, title, file count, and in one line 
 in it. Commits already on the branch are under all of this; say so, since each piece's diff shows
 only what changed since them.
 
-## 2. Review the whole change, before staging anything
+## 2. Review one piece ahead
 
-The user reads code that has been reviewed, and a fix never lands in a piece already committed.
-Right after showing the plan, save each piece's diff (stage it, `git diff --cached >
-<scratchpad>/piece-<n>.diff`, and unstage with `git reset -q` after the last one) and start the
-reviewers together, each a fresh agent (never a fork, which shares your view of the code):
+Never review all the pieces up front: a change made while reading one piece can make the later
+reviews stale, and they have to be done again. Stay exactly one piece ahead of the user:
 
-- One per piece. Give it the diff's path, the repo path and the brief below, and nothing about why
-  the code is as it is.
-- One across the pieces, when there is more than one. Give it the same, with every diff, and ask
-  only for what goes wrong between them: a contract one side changed and the other did not, a
-  caller left behind, the same thing built twice, a dependency pointing the wrong way.
+- After showing the plan, review piece 1, fix, stage and describe it.
+- As you hand piece 1 over, start the review of piece 2. When they start on piece 2, start the
+  review of piece 3, and so on. So they never wait for a review and never read ahead of one.
+
+For each review, save the piece's diff (stage it, `git diff --cached >
+<scratchpad>/piece-<n>.diff`, `git reset -q`; while the user is reading a staged piece, use
+`GIT_INDEX_FILE=<scratchpad>/index` for this so their index is not touched) and start one fresh
+agent (never a fork, which shares your view of the code). Give it the diff's path, the repo path
+and the brief below, and nothing about why the code is as it is. A later change that touches a
+piece already reviewed gets that piece reviewed again before it is staged.
+
+The review across the pieces runs once, after the last piece is committed and before the suite:
+give one fresh agent every diff and the brief, and ask only for what goes wrong between them: a
+contract one side changed and the other did not, a caller left behind, the same thing built twice,
+a dependency pointing the wrong way. Its fixes go in the last staged piece (section 5).
 
 The pieces already staged by the user's own hand are not yours to unstage: if something is staged
 before you start, say so and ask.
@@ -106,10 +114,11 @@ before you start, say so and ask.
 > The rest of the change is not in this diff, so do not report a caller or test as missing without
 > looking for it in the working tree. Change no files.
 
-When they report, check each finding against the code, drop the wrong ones and the repeats, and
-show the rest in one list, in the brief's three groups, numbered across all of them, each naming
-its piece. Say how many you dropped. Fix what the user picks, then update the plan if files were
-added, renamed or deleted. Only then stage the first piece.
+When it reports, check each finding against the code, drop the wrong ones and the repeats, and
+show the rest in one list, in the brief's three groups. Say how many you dropped. Fix what the
+user picks, then update the plan if files were added, renamed or deleted. Only then stage the
+piece. A finding that lands in a piece already committed is fixed in the piece in hand, or as its
+own commit, whichever the user says.
 
 ## 3. Stage a piece
 
@@ -125,8 +134,9 @@ deletions included, and prints `git diff --cached --stat`. Then describe the pie
 
 - **"Commit this. next piece"**: commit what is staged, alone, with a conventional message that
   says what the piece does (and the attribution lines your instructions give), then stage and
-  describe the next piece in the same turn. A next piece not yet reviewed is reviewed and
-  fixed first: say that is what you are doing, and stage it when it is done. After the first commit,
+  describe the next piece in the same turn, and start the review of the one after it. If the next
+  piece's review has not reported, or has findings to decide, say so and stage it when that is
+  done. After the first commit,
   say once that the intermediate commits may not build or pass alone: the whole branch is checked
   once every piece is in.
 - **A question**: answer it from the code. Read before you answer; do not defend the change.
@@ -149,8 +159,7 @@ runs. Fix what fails, show the fixes as one last staged piece, and commit it whe
 
 - Read this file from disk when you resume a review in a new or summarized session: a copy kept in
   the conversation may be older.
-- When the pieces were not all reviewed up front (section 2), review the next piece while the user
-  reads the current one, so they never wait for it and never read ahead of it.
+- Review one piece ahead, never more (section 2).
 - Commit only the staged piece, only when the user says so; never `git add -A`, never push.
 - Never stage a file that is in no piece, and never let a piece's commit carry another's file.
 - When the last piece is committed, check `git status` shows only the files you left out.

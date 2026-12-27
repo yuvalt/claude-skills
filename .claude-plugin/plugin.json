@@ -1,7 +1,7 @@
 {
   "name": "review-in-pieces",
-  "version": "1.0.0",
-  "description": "Review a large uncommitted change one staged piece at a time, after fresh agents have reviewed all of it.",
+  "version": "1.1.0",
+  "description": "Review a large uncommitted change one staged piece at a time, with a fresh agent reviewing each piece just ahead of you.",
   "author": { "name": "Yuval Tal" },
   "homepage": "https://github.com/yuvalt/claude-skills",
   "repository": "https://github.com/yuvalt/claude-skills",
